@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Madam Restaurant</title>
+
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+
+<style>
+body { padding-top:70px; font-family:Poppins,sans-serif; }
+.menu-card img { height:200px; object-fit:cover; }
+.menu-card:hover { transform:translateY(-8px); transition:0.3s; box-shadow:0 12px 25px rgba(0,0,0,0.15); }
+</style>
+</head>
+
+<body>
+
+<!-- NAVBAR -->
+<nav class="navbar navbar-expand-lg navbar-dark bg-dark fixed-top">
+<div class="container">
+<a class="navbar-brand" href="#">My Restaurant</a>
+
+<ul class="navbar-nav ms-auto">
+<li class="nav-item"><a class="nav-link" href="index.html">Home</a></li>
+<li class="nav-item"><a class="nav-link" href="menu.html">Menu</a></li>
+<li class="nav-item"><a class="nav-link" href="Deals.html">Deals</a></li>
+<li class="nav-item"><a class="nav-link" href="#contact">Contact</a></li>
+
+<li class="nav-item">
+<a class="nav-link position-relative" href="#" data-bs-toggle="modal" data-bs-target="#cartModal">
+<i class="fas fa-shopping-cart"></i>
+<span id="cart-count" class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-warning text-dark">0</span>
+</a>
+</li>
+</ul>
+</div>
+</nav>
+
+<!-- MENU -->
+<section class="py-5 bg-light" id="menu">
+<div class="container">
+<h2 class="text-center mb-4">Our Menu </h2>
+<div class="row g-4" id="menu-container"></div>
+<div class="text-center">
+</div>
+</div>
+</section>
+
+<!-- CART MODAL -->
+<div class="modal fade" id="cartModal">
+<div class="modal-dialog modal-lg modal-dialog-centered">
+<div class="modal-content">
+
+<div class="modal-header">
+<h5>Your Cart</h5>
+<button class="btn-close" data-bs-dismiss="modal"></button>
+</div>
+
+<div class="modal-body">
+<div id="cart-items"></div>
+<hr>
+<h5 class="text-end">Total: PKR <span id="cart-total">0</span></h5>
+</div>
+
+<div class="modal-footer">
+<button class="btn btn-danger" onclick="clearCart()">Clear Cart</button>
+<button class="btn btn-success" onclick="orderWhatsApp()">Order on WhatsApp</button>
+</div>
+
+</div>
+</div>
+</div>
+
+<!-- Bootstrap JS -->
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+
+<script>
+
+/* ================= MENU ITEMS ================= */
+const items = [
+{name:"Grilled Chicken Steak", price:1299, img:"chicken steak.jpg"},
+{name:"Italian Pizza", price:1400, img:"italian pizza.webp"},
+{name:"Chicken pizza", price:1500, img:"BBQ-Chicken-Pizza-SQUARE.jpg"},
+{name:"zinger burger", price:1000, img:"zinger.webp"},
+{name:"Bean pasta", price:1200, img:"bean pasta.jpg"},
+
+{name:"Vegetable Salad", price:899, img:"green-salad.jpg"}
+];
+
+const container = document.getElementById("menu-container");
+
+items.forEach(item=>{
+container.innerHTML += `
+<div class="col-md-4">
+<div class="card menu-card">
+<img src="${item.img}" class="card-img-top">
+<div class="card-body text-center">
+<h5>${item.name}</h5>
+<p>PKR ${item.price}</p>
+<button class="btn btn-warning add-to-cart" data-name="${item.name}" data-price="${item.price}">
+Add to Cart
+</button>
+</div>
+</div>
+</div>`;
+});
+
+/* ================= CART SYSTEM ================= */
+
+let cart = JSON.parse(localStorage.getItem("cart")) || [];
+updateCart();
+
+document.addEventListener("click",function(e){
+if(e.target.classList.contains("add-to-cart")){
+let name = e.target.dataset.name;
+let price = parseInt(e.target.dataset.price);
+
+let item = cart.find(i=>i.name===name);
+if(item){ item.qty++; }
+else{ cart.push({name,price,qty:1}); }
+
+saveCart();
+alert(name+" added to cart");
+}
+});
+
+function saveCart(){
+localStorage.setItem("cart",JSON.stringify(cart));
+updateCart();
+}
+
+function updateCart(){
+let cartItems=document.getElementById("cart-items");
+let cartTotal=document.getElementById("cart-total");
+let cartCount=document.getElementById("cart-count");
+
+cartItems.innerHTML="";
+let total=0;
+let count=0;
+
+if(cart.length===0){
+cartItems.innerHTML="<p class='text-center'>Cart is empty</p>";
+}
+
+cart.forEach(item=>{
+total+=item.price*item.qty;
+count+=item.qty;
+
+cartItems.innerHTML+=`
+<div class="d-flex justify-content-between align-items-center border p-2 mb-2 flex-wrap">
+<div><strong>${item.name}</strong><br>PKR ${item.price}</div>
+<div class="d-flex align-items-center gap-2">
+<button class="btn btn-sm btn-outline-secondary" onclick="changeQty('${item.name}',-1)">-</button>
+<span>${item.qty}</span>
+<button class="btn btn-sm btn-outline-secondary" onclick="changeQty('${item.name}',1)">+</button>
+<button class="btn btn-sm btn-danger" onclick="removeItem('${item.name}')">
+<i class="fas fa-trash"></i>
+</button>
+</div>
+</div>`;
+});
+
+cartTotal.innerText=total;
+cartCount.innerText=count;
+}
+
+function changeQty(name,amount){
+let item=cart.find(i=>i.name===name);
+if(item){
+item.qty+=amount;
+if(item.qty<=0){ cart=cart.filter(i=>i.name!==name); }
+}
+saveCart();
+}
+
+function removeItem(name){
+cart=cart.filter(i=>i.name!==name);
+saveCart();
+}
+
+function clearCart(){
+cart=[];
+saveCart();
+}
+
+function orderWhatsApp(){
+if(cart.length===0){ alert("Cart is empty"); return; }
+
+let msg="Hello My Restaurant,%0A%0AOrder Details:%0A";
+let total=0;
+
+cart.forEach((item,i)=>{
+let itemTotal=item.price*item.qty;
+total+=itemTotal;
+msg+=`${i+1}. ${item.name} - ${item.qty} x PKR ${item.price} = PKR ${itemTotal}%0A`;
+});
+
+msg+=`%0ATotal Bill: PKR ${total}`;
+window.open("https://wa.me/923001234567?text="+msg,"_blank");
+}
+
+</script>
+
+</body>
+</htm
